@@ -1,0 +1,252 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { Heart, Timer, Play, RotateCcw, CheckCircle2, XCircle, Trophy } from 'lucide-react';
+
+const INITIAL_QUESTIONS = [
+  { q: "What is the common interpretation of \"Murphy's Law\" in aviation maintenance?", a: ["If a task is difficult, it will be done slowly.", "If something can go wrong, it will.", "Errors only happen to inexperienced engineers.", "Safety is guaranteed if manuals are followed once."], correct: 1 },
+  { q: "In the SHEL model, what does the \"S\" stand for?", a: ["Systems", "Software", "Standards", "Supervision"], correct: 1 },
+  { q: "Which component is at the center of the SHEL model?", a: ["Hardware", "Environment", "Liveware", "Software"], correct: 2 },
+  { q: "The SHEL model 'H' interface (Hardware) refers to:", a: ["Maintenance manuals and procedures.", "Tools, test equipment, and aircraft structure.", "The physical temperature of the hangar.", "Relationships between team members."], correct: 1 },
+  { q: "Which high-profile accident involved the failure to detect over 240 skin cracks during inspection?", a: ["Aloha Flight 243", "BAC 1-11 Windscreen accident", "Airbus A320 undemanded roll", "Boeing 737 oil loss incident"], correct: 0 },
+  { q: "In the BAC 1-11 windscreen incident, why did the bolts fail?", a: ["They were made of the wrong material.", "They were mostly of the wrong diameter or length.", "They were over-torqued by a power tool.", "They were rusted due to poor storage."], correct: 1 },
+  { q: "What is the focusing part at the very front of the eye responsible for 70-80% of total refraction?", a: ["Retina", "Cornea", "Lens", "Iris"], correct: 1 },
+  { q: "Which cells in the retina are responsible for detecting fine detail and color in good light?", a: ["Rods", "Cones", "Optic nerves", "Fovea cells"], correct: 1 },
+  { q: "Which statement best describes the function of \"Rods\" in the eye?", a: ["They distinguish between approximately 1000 shades of color.", "They detect movement in peripheral vision and function better in low light.", "They are located exclusively in the center of the fovea.", "They are used for reading fine print in technical manuals."], correct: 1 },
+  { q: "The \"blind spot\" in human vision occurs where:", a: ["The cornea meets the iris.", "The optic nerve joins the back of the eye.", "The lens becomes clouded due to age.", "The rods and cones are most dense."], correct: 1 },
+  { q: "Visual acuity of 20/40 means the observer can see at 20 feet what a \"normal\" person can see at:", a: ["20 feet.", "10 feet.", "40 feet.", "60 feet."], correct: 2 },
+  { q: "Hypermetropia is the medical term for:", a: ["Short sight.", "Long sight.", "Clouding of the lens.", "High pressure in the eye."], correct: 1 },
+  { q: "How long does it typically take for \"Rods\" to become fully dark-adapted?", a: ["7 minutes.", "15 minutes.", "30 minutes.", "60 minutes."], correct: 2 },
+  { q: "Which condition is caused by the lens becoming less flexible with age, usually after 40?", a: ["Myopia", "Presbyopia", "Glaucoma", "Astigmatism"], correct: 1 },
+  { q: "At what noise level must an employer provide hearing protectors and assess risk according to UK regulations?", a: ["70 decibels.", "80 decibels.", "85 decibels.", "140 decibels."], correct: 2 },
+  { q: "What is \"Noise Induced Hearing Loss\" (NIHL)?", a: ["Temporary deafness caused by a cold.", "Permanent hearing damage from regular exposure to high noise levels.", "Natural hearing loss due to the aging process.", "A condition caused by fluid build-up in the middle ear."], correct: 1 },
+  { q: "The three small bones in the middle ear that transmit vibrations are called:", a: ["Cochlea.", "Ossicles.", "Basilar hairs.", "Eustachian tubes."], correct: 1 },
+  { q: "The capacity of short-term memory is typically limited to:", a: ["2 to 3 items.", "7 ± 2 items.", "15 to 20 items.", "Unlimited items."], correct: 1 },
+  { q: "How long does information typically last in short-term memory if not rehearsed?", a: ["1 to 2 seconds.", "10 to 20 seconds.", "5 to 10 minutes.", "1 hour."], correct: 1 },
+  { q: "Which type of memory stores general, factual knowledge about the world?", a: ["Semantic memory", "Episodic memory", "Iconic memory", "Echoic memory"], correct: 0 },
+  { q: "What is a \"Motor Programme\"?", a: ["A computer system for engine diagnostics.", "An ingrained routine of physical skills established through practice.", "A training schedule for junior engineers.", "The sequence of events in a four-stroke engine."], correct: 1 },
+  { q: "The \"Cocktail Party Effect\" is an example of:", a: ["Sustained attention.", "Selective attention.", "Divided attention.", "Focused attention."], correct: 1 },
+  { q: "What is \"Situation Awareness\" in a maintenance context?", a: ["Knowing where the nearest fire exit is.", "The perception and comprehension of current elements and projection of their future status.", "Being aware of the company's financial situation.", "Memorizing the entire maintenance manual."], correct: 1 },
+  { q: "The Muller-Lyer Illusion demonstrates the limitations of:", a: ["Hearing.", "Perception.", "Long-term memory.", "Motor coordination."], correct: 1 },
+  { q: "What is \"Groupthink\"?", a: ["A brainstorming session to find safety solutions.", "When the desire for group agreement overrides rational decision-making.", "A positive organizational culture.", "Sharing technical knowledge between shifts."], correct: 1 },
+  { q: "In Maslow’s Hierarchy of Needs, which are the most basic (bottom level) needs?", a: ["Self-actualization.", "Social needs.", "Physiological needs (food, water, etc.).", "Safety and security."], correct: 2 },
+  { q: "A \"Just Culture\" is one where:", a: ["No one is ever punished for any error.", "Staff are encouraged to report essential safety information but clear lines exist between acceptable and unacceptable behavior.", "Only management makes decisions.", "Financial targets are the only priority."], correct: 1 },
+  { q: "In the \"Dirty Dozen,\" what is a suggested \"safety net\" for \"Lack of Communication\"?", a: ["Relying on verbal handovers only.", "Using logbooks and worksheets to remove doubt.", "Assuming the previous shift finished the job.", "Working faster to avoid delays."], correct: 1 },
+  { q: "What is \"Claustrophobia\"?", a: ["A fear of flying.", "An abnormal fear of being in an enclosed space.", "A fear of heights.", "An allergy to aviation fuel."], correct: 1 },
+  { q: "The ultimate goal of Human Factors in maintenance is to optimize the relationship between people and systems to improve:", a: ["Only company profits.", "Safety, efficiency, and well-being.", "The speed of aircraft turnaround.", "The number of licensed engineers."], correct: 1 }
+];
+
+const App = () => {
+  const [gameState, setGameState] = useState('start'); // start, playing, won, lost
+  const [questions, setQuestions] = useState([]);
+  const [currentQIndex, setCurrentQIndex] = useState(0);
+  const [lives, setLives] = useState(3);
+  const [timeLeft, setTimeLeft] = useState(180);
+  const [feedback, setFeedback] = useState(null); // 'correct', 'wrong'
+  const [score, setScore] = useState(0);
+
+  const startGame = () => {
+    const shuffled = [...INITIAL_QUESTIONS].sort(() => Math.random() - 0.5);
+    setQuestions(shuffled);
+    setCurrentQIndex(0);
+    setLives(3);
+    setTimeLeft(180);
+    setGameState('playing');
+    setFeedback(null);
+    setScore(0);
+  };
+
+  useEffect(() => {
+    let timer;
+    if (gameState === 'playing' && timeLeft > 0) {
+      timer = setInterval(() => {
+        setTimeLeft(prev => {
+          if (prev <= 1) {
+            setGameState('lost');
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(timer);
+  }, [gameState, timeLeft]);
+
+  const handleAnswer = (choiceIndex) => {
+    if (feedback) return;
+
+    const isCorrect = choiceIndex === questions[currentQIndex].correct;
+
+    if (isCorrect) {
+      setFeedback('correct');
+      setTimeout(() => {
+        const updatedQuestions = [...questions];
+        updatedQuestions.splice(currentQIndex, 1);
+        
+        if (updatedQuestions.length === 0) {
+          setGameState('won');
+        } else {
+          setQuestions(updatedQuestions);
+          setCurrentQIndex(Math.floor(Math.random() * updatedQuestions.length));
+          setScore(prev => prev + 10);
+          setFeedback(null);
+        }
+      }, 1000);
+    } else {
+      setFeedback('wrong');
+      setLives(prev => prev - 1);
+      setTimeout(() => {
+        if (lives <= 1) {
+          setGameState('lost');
+        } else {
+          // Keep current question, but reshuffle its position for variety or just keep it
+          // Based on requirements: "repeat question if wrong"
+          setFeedback(null);
+        }
+      }, 1500);
+    }
+  };
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  return (
+    <div className="min-h-screen bg-sky-400 font-sans p-4 flex flex-col items-center justify-center text-white select-none">
+      {/* Game Header */}
+      <div className="w-full max-w-2xl bg-black/40 backdrop-blur-md rounded-2xl p-6 border-4 border-white shadow-2xl relative overflow-hidden">
+        
+        {/* Animated Background Decoration */}
+        <div className="absolute top-2 right-4 flex gap-2">
+           {[...Array(lives)].map((_, i) => (
+             <Heart key={i} className="text-red-500 fill-red-500 animate-pulse" size={24} />
+           ))}
+        </div>
+
+        {gameState === 'start' && (
+          <div className="text-center py-12 space-y-6">
+            <h1 className="text-5xl font-black italic tracking-tighter drop-shadow-lg">
+              MARIO <span className="text-red-500">MAINTENANCE</span>
+            </h1>
+            <p className="text-xl font-medium">Human Factors Training Challenge</p>
+            <div className="bg-white/10 p-4 rounded-lg text-sm text-left inline-block">
+              <ul className="list-disc list-inside space-y-1">
+                <li>3 Minutes on the clock</li>
+                <li>3 Lives only</li>
+                <li>Correct answers clear the stage</li>
+                <li>Wrong answers repeat the level</li>
+              </ul>
+            </div>
+            <button 
+              onClick={startGame}
+              className="flex items-center gap-2 mx-auto bg-green-500 hover:bg-green-400 text-white px-8 py-4 rounded-full font-bold text-2xl transition-all transform hover:scale-105 active:scale-95 shadow-lg border-b-4 border-green-700"
+            >
+              <Play fill="currentColor" /> START MISSION
+            </button>
+          </div>
+        )}
+
+        {gameState === 'playing' && questions.length > 0 && (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center border-b border-white/20 pb-4">
+              <div className="flex items-center gap-2 bg-yellow-500/80 px-4 py-1 rounded-full text-black font-bold">
+                <Timer size={20} /> {formatTime(timeLeft)}
+              </div>
+              <div className="text-lg font-bold">SCORE: {score}</div>
+              <div className="text-sm opacity-80">LEVELS LEFT: {questions.length}</div>
+            </div>
+
+            <div className="min-h-[100px] flex items-center justify-center text-center">
+              <h2 className="text-2xl font-bold leading-tight">
+                {questions[currentQIndex].q}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              {questions[currentQIndex].a.map((option, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => handleAnswer(idx)}
+                  disabled={!!feedback}
+                  className={`
+                    w-full text-left p-4 rounded-xl font-semibold border-2 transition-all
+                    ${feedback === null ? 'bg-white/10 border-white/20 hover:bg-white/20' : ''}
+                    ${feedback === 'correct' && idx === questions[currentQIndex].correct ? 'bg-green-500 border-white scale-[1.02]' : ''}
+                    ${feedback === 'wrong' && idx !== questions[currentQIndex].correct ? 'bg-red-500 border-white animate-shake' : ''}
+                    ${feedback === 'wrong' && idx === questions[currentQIndex].correct ? 'bg-green-500/50 border-white/50' : ''}
+                    opacity-100 disabled:cursor-default
+                  `}
+                >
+                  <div className="flex items-center gap-4">
+                    <span className="bg-white/20 w-8 h-8 rounded-full flex items-center justify-center text-xs">
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    {option}
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {feedback === 'wrong' && (
+              <div className="bg-red-900/80 p-3 rounded-lg text-center font-bold animate-bounce flex items-center justify-center gap-2">
+                <XCircle /> WRONG! TRY AGAIN.
+              </div>
+            )}
+            {feedback === 'correct' && (
+              <div className="bg-green-600/80 p-3 rounded-lg text-center font-bold flex items-center justify-center gap-2">
+                <CheckCircle2 /> CORRECT! CLEAR!
+              </div>
+            )}
+          </div>
+        )}
+
+        {(gameState === 'won' || gameState === 'lost') && (
+          <div className="text-center py-12 space-y-6 animate-in fade-in zoom-in duration-500">
+            {gameState === 'won' ? (
+              <>
+                <Trophy size={80} className="mx-auto text-yellow-400 mb-4" />
+                <h2 className="text-5xl font-black">COURSE CLEAR!</h2>
+                <p className="text-xl">You are a Master Maintenance Engineer.</p>
+                <div className="text-4xl font-mono">FINAL SCORE: {score + timeLeft}</div>
+              </>
+            ) : (
+              <>
+                <div className="text-8xl mb-4">💀</div>
+                <h2 className="text-5xl font-black">GAME OVER</h2>
+                <p className="text-xl">{timeLeft === 0 ? "TIME'S UP!" : "OUT OF LIVES!"}</p>
+                <p className="opacity-70">Progress: {INITIAL_QUESTIONS.length - questions.length} / {INITIAL_QUESTIONS.length} Questions</p>
+              </>
+            )}
+            
+            <button 
+              onClick={startGame}
+              className="flex items-center gap-2 mx-auto bg-blue-500 hover:bg-blue-400 text-white px-8 py-4 rounded-full font-bold text-xl transition-all shadow-lg border-b-4 border-blue-700"
+            >
+              <RotateCcw /> RE-RUN MISSION
+            </button>
+          </div>
+        )}
+      </div>
+
+      <style>{`
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          25% { transform: translateX(-5px); }
+          75% { transform: translateX(5px); }
+        }
+        .animate-shake {
+          animation: shake 0.2s ease-in-out 0s 2;
+        }
+      `}</style>
+
+      {/* Ground Decoration */}
+      <div className="fixed bottom-0 left-0 w-full h-8 bg-[#8B4513] border-t-4 border-[#654321] flex overflow-hidden">
+        {[...Array(40)].map((_, i) => (
+          <div key={i} className="min-w-[40px] border-r border-[#654321] h-full" />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export default App;
